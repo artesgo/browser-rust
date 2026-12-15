@@ -835,6 +835,19 @@ fn open_extension_manager(app: AppHandle) -> Result<(), String> {
     Ok(())
 }
 
+/// App version, shown by the menu's About item.
+#[tauri::command]
+fn app_version(app: AppHandle) -> String {
+    app.package_info().version.to_string()
+}
+
+/// Exit the app: persist the session first, then quit.
+#[tauri::command]
+fn exit_app(app: AppHandle) {
+    save_state(&app);
+    app.exit(0);
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -857,7 +870,9 @@ pub fn run() {
             delete_extension,
             update_extension,
             configure_extension,
-            open_extension_manager
+            open_extension_manager,
+            app_version,
+            exit_app
         ])
         .setup(|app| {
             app.manage(Mutex::new(TabState::default()));
