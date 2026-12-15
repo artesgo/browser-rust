@@ -178,6 +178,31 @@ body[data-theme="racing"] .tab.active {
   flex: 0 0 auto;
 }
 
+/* Sound indicator: hidden unless the tab is playing audio. */
+.tab-sound {
+  display: none;
+  width: 14px;
+  height: 14px;
+  flex: 0 0 auto;
+  color: var(--muted);
+}
+
+.tab.playing .tab-sound {
+  display: block;
+}
+
+/* Compact tabs are favicon-only and centered, so overlay the sound badge at
+   the corner instead of taking layout space (the tab width never changes).
+   .tab is position:relative in compact mode; the close badge sits top-right,
+   so this bottom-right badge never collides with it. */
+body.compact .tab-sound {
+  position: absolute;
+  right: 1px;
+  bottom: 1px;
+  width: 10px;
+  height: 10px;
+}
+
 /* Racing signature: the five grid lights, right-aligned in the tab strip.
    Present in the DOM for every theme but only shown in the racing one, so the
    start-light animation survives a tab re-render. */
