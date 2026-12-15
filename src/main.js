@@ -337,10 +337,182 @@ bmodal.addEventListener("click", (e) => {
   if (e.target === bmodal) closeBookmarks();
 });
 
+// ---------- Hamburger menu ----------
+
+const menuBtn = document.querySelector("#menu-btn");
+const appMenu = document.querySelector("#app-menu");
+const menuDrops = document.querySelector("#menu-drops");
+const urlbar = document.querySelector(".urlbar");
+
+// Toolbar buttons that can be dragged into / out of the menu. The Go button and
+// the menu button itself stay put.
+const MOVABLE = ["side-btn", "compact-btn", "ext-btn", "settings-btn", "bookmark-btn", "marks-btn"];
+
+function openMenu() {
+  // Anchor the dropdown below the button, right-aligned to its right edge, so it
+  // works in both the top and side layouts.
+  const r = menuBtn.getBoundingClientRect();
+  appMenu.style.top = r.bottom + 4 + "px";
+  appMenu.style.right = Math.max(4, window.innerWidth - r.right) + "px";
+  appMenu.classList.add("open");
+  // The dropdown overlaps the tab webviews (child HWNDs render above the main
+  // window's DOM), so hide them while it is open, like the modals do.
+  invoke("set_modal_open", { open: true }).catch((e) => console.error("set_modal_open failed:", e));
+}
+
+function closeMenu() {
+  appMenu.classList.remove("open");
+  invoke("set_modal_open", { open: false }).catch((e) => console.error("set_modal_open failed:", e));
+}
+
+menuBtn.addEventListener("click", () => {
+  if (appMenu.classList.contains("open")) closeMenu();
+  else openMenu();
+});
+
+// Close when clicking outside the menu (the button's own click toggles it).
+document.addEventListener("click", (e) => {
+  if (!appMenu.classList.contains("open")) return;
+  if (appMenu.contains(e.target) || e.target === menuBtn || menuBtn.contains(e.target)) return;
+  closeMenu();
+});
+
+document.querySelector("#menu-themes").addEventListener("click", () => {
+  closeMenu();
+  openSettings();
+});
+
+document.querySelector("#menu-exit").addEventListener("click", () => {
+  invoke("exit_app").catch((e) => console.error("exit_app failed:", e));
+});
+
+document.querySelector("#menu-about").addEventListener("click", () => {
+  closeMenu();
+  openAbout();
+});
+
+// ---------- Drag toolbar buttons in / out of the menu ----------
+
+let dragging = null;
+
+function saveMenuLayout() {
+  const inMenu = Array.from(menuDrops.children).map((el) => el.id);
+  localStorage.setItem("menuLayout", JSON.stringify(inMenu));
+}
+
+function moveToMenu(el) {
+  el.classList.add("menu-item");
+  const label = document.createElement("span");
+  label.className = "menu-label";
+  label.textContent = el.title || "";
+  el.appendChild(label);
+  menuDrops.appendChild(el);
+  saveMenuLayout();
+}
+
+function moveToToolbar(el) {
+  el.classList.remove("menu-item");
+  const label = el.querySelector(".menu-label");
+  if (label) label.remove();
+  urlbar.insertBefore(el, menuBtn);
+  saveMenuLayout();
+}
+
+for (const id of MOVABLE) {
+  const el = document.getElementById(id);
+  el.draggable = true;
+  el.addEventListener("dragstart", (e) => {
+    dragging = el;
+    el.classList.add("dragging");
+    e.dataTransfer.effectAllowed = "move";
+    e.dataTransfer.setData("text/plain", el.id);
+  });
+  el.addEventListener("dragend", () => {
+    el.classList.remove("dragging");
+    dragging = null;
+  });
+}
+
+// The menu is a drop zone (toolbar -> menu).
+appMenu.addEventListener("dragover", (e) => {
+  e.preventDefault();
+  e.dataTransfer.dropEffect = "move";
+  menuDrops.classList.add("drag-over");
+});
+appMenu.addEventListener("dragleave", () => menuDrops.classList.remove("drag-over"));
+appMenu.addEventListener("drop", (e) => {
+  e.preventDefault();
+  menuDrops.classList.remove("drag-over");
+  if (dragging && dragging.parentElement !== menuDrops) moveToMenu(dragging);
+});
+
+// The toolbar is a drop zone (menu -> toolbar).
+urlbar.addEventListener("dragover", (e) => {
+  e.preventDefault();
+  e.dataTransfer.dropEffect = "move";
+  urlbar.classList.add("drag-over");
+});
+urlbar.addEventListener("dragleave", () => urlbar.classList.remove("drag-over"));
+urlbar.addEventListener("drop", (e) => {
+  e.preventDefault();
+  urlbar.classList.remove("drag-over");
+  if (dragging && dragging.parentElement === menuDrops) moveToToolbar(dragging);
+});
+
+// Restore the saved layout: move any buttons the user parked in the menu.
+(function restoreMenuLayout() {
+  let inMenu = [];
+  try {
+    inMenu = JSON.parse(localStorage.getItem("menuLayout") || "[]");
+  } catch {}
+  for (const id of inMenu) {
+    const el = document.getElementById(id);
+    if (el && MOVABLE.includes(id)) moveToMenu(el);
+  }
+})();
+
+// ---------- About modal ----------
+
+const amodal = document.querySelector("#about-modal");
+const abody = document.querySelector("#about-body");
+
+function openAbout() {
+  amodal.classList.add("open");
+  invoke("set_modal_open", { open: true }).catch((e) => console.error("set_modal_open failed:", e));
+  abody.textContent = "";
+  const name = document.createElement("div");
+  name.textContent = "browser-rust";
+  abody.appendChild(name);
+  const ver = document.createElement("div");
+  ver.className = "about-version";
+  ver.textContent = "Version …";
+  abody.appendChild(ver);
+  invoke("app_version")
+    .then((v) => {
+      ver.textContent = "Version " + v;
+    })
+    .catch((e) => {
+      ver.textContent = "Version unknown";
+      console.error("app_version failed:", e);
+    });
+}
+
+function closeAbout() {
+  amodal.classList.remove("open");
+  invoke("set_modal_open", { open: false }).catch((e) => console.error("set_modal_open failed:", e));
+}
+
+document.querySelector("#about-close").addEventListener("click", closeAbout);
+amodal.addEventListener("click", (e) => {
+  if (e.target === amodal) closeAbout();
+});
+
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape") return;
   if (modal.classList.contains("open")) closeSettings();
   if (bmodal.classList.contains("open")) closeBookmarks();
+  if (amodal.classList.contains("open")) closeAbout();
+  if (appMenu.classList.contains("open")) closeMenu();
 });
 
 // Report the main window's devicePixelRatio so the backend can place tab

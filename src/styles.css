@@ -260,7 +260,8 @@ body.side .urlbar {
     "side compact"
     "ext ext"
     "settings settings"
-    "bookmark marks";
+    "bookmark marks"
+    "menu menu";
   gap: 6px;
   padding: 8px;
   align-content: start;
@@ -275,6 +276,7 @@ body.side #ext-btn { grid-area: ext; }
 body.side #settings-btn { grid-area: settings; }
 body.side #bookmark-btn { grid-area: bookmark; }
 body.side #marks-btn { grid-area: marks; }
+body.side #menu-btn { grid-area: menu; }
 
 /* ID-specific so these beat the #go-btn / #side-btn / ... base rules. */
 body.side .urlbar #go-btn,
@@ -283,7 +285,8 @@ body.side .urlbar #compact-btn,
 body.side .urlbar #ext-btn,
 body.side .urlbar #settings-btn,
 body.side .urlbar #bookmark-btn,
-body.side .urlbar #marks-btn {
+body.side .urlbar #marks-btn,
+body.side .urlbar #menu-btn {
   font-size: 0.75em;
   padding: 0 6px;
   gap: 4px;
@@ -299,7 +302,8 @@ body.side.compact .urlbar {
     "ext"
     "settings"
     "bookmark"
-    "marks";
+    "marks"
+    "menu";
   /* 1px side padding so the 40px strip (minus its 1px border) fits the
      36px max-width shared with tabs. */
   padding: 8px 1px;
@@ -330,7 +334,8 @@ body.side.compact .urlbar #compact-btn,
 body.side.compact .urlbar #ext-btn,
 body.side.compact .urlbar #settings-btn,
 body.side.compact .urlbar #bookmark-btn,
-body.side.compact .urlbar #marks-btn {
+body.side.compact .urlbar #marks-btn,
+body.side.compact .urlbar #menu-btn {
   padding: 0 2px;
   gap: 0;
 }
@@ -481,7 +486,8 @@ body.compact .tab:hover .tab-close {
 #compact-btn,
 #settings-btn,
 #bookmark-btn,
-#marks-btn {
+#marks-btn,
+#menu-btn {
   height: 32px;
   border-radius: 8px;
   border: 1px solid var(--btn-border);
@@ -498,7 +504,8 @@ body.compact .tab:hover .tab-close {
 #compact-btn:hover,
 #settings-btn:hover,
 #bookmark-btn:hover,
-#marks-btn:hover {
+#marks-btn:hover,
+#menu-btn:hover {
   background-color: var(--btn-hover);
 }
 
@@ -640,7 +647,8 @@ button:focus-visible {
 /* Settings modal. Lives in the main window's DOM; the backend hides the tab
    webviews (child HWNDs) while it is open so the modal is visible. */
 #settings-modal,
-#bookmarks-modal {
+#bookmarks-modal,
+#about-modal {
   position: fixed;
   inset: 0;
   display: none;
@@ -651,7 +659,8 @@ button:focus-visible {
 }
 
 #settings-modal.open,
-#bookmarks-modal.open {
+#bookmarks-modal.open,
+#about-modal.open {
   display: flex;
 }
 
@@ -792,4 +801,95 @@ button:focus-visible {
   color: var(--muted);
   font-size: 0.85em;
   padding: 8px 0;
+}
+
+/* ---------- Hamburger menu ---------- */
+/* Dropdown anchored below the menu button (position set in main.js). Lives in
+   the main window's DOM; the backend hides tab webviews while a modal is open,
+   but the menu is not a modal, so it floats above the chrome. */
+#app-menu {
+  position: fixed;
+  z-index: 200;
+  display: none;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 180px;
+  padding: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.3);
+}
+
+#app-menu.open {
+  display: flex;
+}
+
+/* #app-menu .menu-item (ID + class) outranks the #side-btn / #compact-btn / ...
+   ID rules, so a toolbar button dropped into the menu is restyled as a row. */
+#app-menu .menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: auto;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font-size: 0.85em;
+  font-family: inherit;
+  cursor: pointer;
+  text-align: left;
+  flex: 0 0 auto;
+}
+
+#app-menu .menu-item:hover {
+  background: var(--btn-hover);
+}
+
+.menu-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Drop zone for toolbar buttons dragged into the menu. */
+#menu-drops {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 4px;
+  border-radius: 6px;
+}
+
+#menu-drops:empty::before {
+  content: "Drag toolbar buttons here";
+  display: block;
+  padding: 6px 10px;
+  font-size: 0.75em;
+  color: var(--muted);
+  text-align: center;
+}
+
+#menu-drops.drag-over,
+.urlbar.drag-over {
+  outline: 2px dashed var(--accent);
+  outline-offset: 2px;
+}
+
+.dragging {
+  opacity: 0.4;
+}
+
+/* ---------- About modal ---------- */
+#about-body {
+  font-size: 0.9em;
+  color: var(--text);
+  line-height: 1.6;
+}
+
+#about-body .about-version {
+  color: var(--muted);
 }
