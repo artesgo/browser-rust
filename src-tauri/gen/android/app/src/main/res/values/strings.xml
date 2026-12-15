@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">"browser-rust"</string>
+    <string name="main_activity_title">"browser-rust"</string>
+</resources>

@@ -1,0 +1,795 @@
+:root {
+  font-family: Inter, Avenir, Helvetica, Arial, sans-serif;
+  font-size: 16px;
+  /* Default (light) theme palette; body[data-theme="..."] overrides. */
+  --bg: #f6f6f6;
+  --chrome: #ececec;
+  --surface: #ffffff;
+  --border: #dddddd;
+  --text: #0f0f0f;
+  --muted: #666666;
+  --accent: #24c8db;
+  --accent-hover: #1ba8b8;
+  --on-accent: #ffffff;
+  --btn-bg: #f6f6f6;
+  --btn-text: #333333;
+  --btn-border: #cccccc;
+  --btn-hover: #ececec;
+  --input-border: #cccccc;
+  --input-focus: #396cd8;
+  --tab: #dcdcdc;
+  --error: #c0392b;
+}
+
+body {
+  margin: 0;
+  display: grid;
+  grid-template-areas:
+    "tabbar"
+    "urlbar"
+    "hint";
+  grid-template-rows: 36px 48px 1fr;
+  height: 100vh;
+  background-color: var(--bg);
+  color: var(--text);
+}
+
+body[data-theme="sand"] {
+  --bg: #f7f3ea; --chrome: #efe8db; --surface: #fffdf7; --border: #e2d8c6;
+  --text: #3a3226; --muted: #7a6f5c; --accent: #d97706; --accent-hover: #b45309;
+  --on-accent: #ffffff; --btn-bg: #f1e9dc; --btn-text: #4a4132; --btn-border: #ddd2bf;
+  --btn-hover: #e7ddca; --input-border: #ddd2bf; --input-focus: #d97706; --tab: #e7ddca;
+}
+
+body[data-theme="slate"] {
+  --bg: #262b33; --chrome: #20242c; --surface: #2e343d; --border: #3a414c;
+  --text: #e7eaf0; --muted: #9aa3b0; --accent: #5b9dff; --accent-hover: #3f7fe0;
+  --on-accent: #ffffff; --btn-bg: #2e343d; --btn-text: #d6dbe4; --btn-border: #3a414c;
+  --btn-hover: #363d48; --input-border: #3a414c; --input-focus: #5b9dff; --tab: #3a414c;
+  --error: #f87171;
+}
+
+body[data-theme="dark"] {
+  --bg: #16181d; --chrome: #101216; --surface: #1c1f26; --border: #2a2e36;
+  --text: #e8eaee; --muted: #8b919c; --accent: #24c8db; --accent-hover: #1ba8b8;
+  --on-accent: #ffffff; --btn-bg: #1c1f26; --btn-text: #c9cfd8; --btn-border: #2a2e36;
+  --btn-hover: #232730; --input-border: #2a2e36; --input-focus: #24c8db; --tab: #2a2e36;
+  --error: #f87171;
+}
+
+body[data-theme="colorful"] {
+  --bg: #200a3e; --chrome: #2a1052; --surface: #341663; --border: #5b2ba8;
+  --text: #ffe9fb; --muted: #c9a6e8; --accent: #ff2e88; --accent-hover: #e01b72;
+  --on-accent: #ffffff; --btn-bg: #341663; --btn-text: #f4d9ff; --btn-border: #5b2ba8;
+  --btn-hover: #411d78; --input-border: #5b2ba8; --input-focus: #ff2e88; --tab: #411d78;
+  --error: #f87171;
+}
+
+/* Racing — Start Lights. Carbon ground, bone text, racing red owns the Go
+   button, the active-tab marker and the five grid lights. Dark text on the red
+   accent keeps every accent surface at >=4.5:1. */
+body[data-theme="racing"] {
+  --bg: #0c0e12; --chrome: #0c0e12; --surface: #10131a; --border: #1c2128;
+  --text: #f5f2ec; --muted: #9aa3b0; --accent: #ff1e00; --accent-hover: #e01b00;
+  --on-accent: #0c0e12; --btn-bg: #14181f; --btn-text: #9aa3b0; --btn-border: #2a313c;
+  --btn-hover: #1b212b; --input-border: #2a313c; --input-focus: #ff1e00; --tab: #14181f;
+  --error: #f87171;
+  caret-color: var(--accent);
+}
+
+body[data-theme="racing"] ::selection {
+  background: rgba(255, 30, 0, 0.35);
+  color: var(--text);
+}
+
+/* Sharper corners than the default 8px — the racing world is a technical one. */
+body[data-theme="racing"] #url-input,
+body[data-theme="racing"] #go-btn,
+body[data-theme="racing"] .urlbar button,
+body[data-theme="racing"] .tab {
+  border-radius: 4px;
+}
+
+/* Active tab: lighter plate + bone text (inactive stays muted). No one-sided
+   bar — the craft floor refuses it; the red marker lives in the grid lights. */
+body[data-theme="racing"] .tab {
+  color: var(--muted);
+}
+
+body[data-theme="racing"] .tab.active {
+  background-color: #1b212b;
+  color: var(--text);
+}
+
+/* Must match TAB_BAR_HEIGHT in src-tauri/src/lib.rs */
+.tabbar {
+  grid-area: tabbar;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 8px;
+  box-sizing: border-box;
+  background-color: var(--chrome);
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+  overflow-y: hidden;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.tab {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 180px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 6px;
+  background-color: var(--tab);
+  cursor: pointer;
+  flex: 0 0 auto;
+}
+
+.tab.active {
+  background-color: var(--surface);
+}
+
+.tab-title {
+  font-size: 0.8em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tab-close {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-size: 1em;
+  line-height: 1;
+  padding: 0 2px;
+  color: var(--muted);
+}
+
+.tab-close:hover {
+  color: var(--text);
+}
+
+.tab-add {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  padding: 0 8px;
+  color: var(--muted);
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tab-add:hover {
+  color: var(--text);
+}
+
+.tab-favicon {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+}
+
+/* Racing signature: the five grid lights, right-aligned in the tab strip.
+   Present in the DOM for every theme but only shown in the racing one, so the
+   start-light animation survives a tab re-render. */
+.grid-lights {
+  display: none;
+}
+
+body[data-theme="racing"] .grid-lights {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-left: auto;
+  padding: 0 6px;
+  flex: 0 0 auto;
+  position: sticky;
+  right: 0;
+}
+
+.grid-lights .light {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: #2a1010;
+  border: 1px solid #1c2128;
+  box-shadow: inset 0 -2px 3px rgba(0, 0, 0, 0.45);
+}
+
+/* The authored moment: on Go the lights illuminate one by one, hold, then go
+   out — the grid start. Staggered via --i (set in main.js). */
+body[data-theme="racing"] .grid-lights.launch .light {
+  animation: light-seq 1.4s ease-out both;
+  animation-delay: calc(var(--i) * 0.16s);
+}
+
+@keyframes light-seq {
+  0% {
+    background: #2a1010;
+    border-color: #1c2128;
+    box-shadow: inset 0 -2px 3px rgba(0, 0, 0, 0.45);
+  }
+  12% {
+    background: #ff1e00;
+    border-color: #ff6a4d;
+    box-shadow: inset 0 -2px 3px rgba(0, 0, 0, 0.45), 0 0 7px rgba(255, 30, 0, 0.55);
+  }
+  78% {
+    background: #ff1e00;
+    border-color: #ff6a4d;
+    box-shadow: inset 0 -2px 3px rgba(0, 0, 0, 0.45), 0 0 7px rgba(255, 30, 0, 0.55);
+  }
+  100% {
+    background: #2a1010;
+    border-color: #1c2128;
+    box-shadow: inset 0 -2px 3px rgba(0, 0, 0, 0.45);
+  }
+}
+
+/* Side layout: URL bar + buttons stack in the left strip above the vertical
+   tab strip; the webview fills the whole right column. Column widths must
+   match SIDE_TABS_WIDTH / SIDE_TABS_WIDTH_COMPACT in lib.rs. */
+body.side {
+  grid-template-areas:
+    "urlbar hint"
+    "tabbar hint";
+  grid-template-columns: 200px 1fr;
+  grid-template-rows: auto 1fr;
+}
+
+body.side.compact {
+  grid-template-columns: 40px 1fr;
+}
+
+body.side .urlbar {
+  height: auto;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-areas:
+    "input go"
+    "side compact"
+    "ext ext"
+    "settings settings"
+    "bookmark marks";
+  gap: 6px;
+  padding: 8px;
+  align-content: start;
+  border-right: 1px solid var(--border);
+}
+
+body.side #url-input { grid-area: input; min-width: 0; }
+body.side #go-btn { grid-area: go; }
+body.side #side-btn { grid-area: side; }
+body.side #compact-btn { grid-area: compact; }
+body.side #ext-btn { grid-area: ext; }
+body.side #settings-btn { grid-area: settings; }
+body.side #bookmark-btn { grid-area: bookmark; }
+body.side #marks-btn { grid-area: marks; }
+
+/* ID-specific so these beat the #go-btn / #side-btn / ... base rules. */
+body.side .urlbar #go-btn,
+body.side .urlbar #side-btn,
+body.side .urlbar #compact-btn,
+body.side .urlbar #ext-btn,
+body.side .urlbar #settings-btn,
+body.side .urlbar #bookmark-btn,
+body.side .urlbar #marks-btn {
+  font-size: 0.75em;
+  padding: 0 6px;
+  gap: 4px;
+}
+
+/* Compact side: 40px strip has no room for the input, so only the toggle
+   buttons remain (stacked) — compact can still be toggled back off. */
+body.side.compact .urlbar {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    "side"
+    "compact"
+    "ext"
+    "settings"
+    "bookmark"
+    "marks";
+  /* 1px side padding so the 40px strip (minus its 1px border) fits the
+     36px max-width shared with tabs. */
+  padding: 8px 1px;
+}
+
+body.side.compact .urlbar button {
+  box-sizing: border-box;
+  max-width: 36px;
+}
+
+body.side.compact .tabbar {
+  padding: 8px 1px;
+}
+
+body.side.compact #url-input,
+body.side.compact #go-btn {
+  display: none;
+}
+
+/* Compact side: icon-only buttons (no room for labels in a 40px strip). */
+body.side.compact .btn-label {
+  display: none;
+}
+
+body.side.compact .urlbar #go-btn,
+body.side.compact .urlbar #side-btn,
+body.side.compact .urlbar #compact-btn,
+body.side.compact .urlbar #ext-btn,
+body.side.compact .urlbar #settings-btn,
+body.side.compact .urlbar #bookmark-btn,
+body.side.compact .urlbar #marks-btn {
+  padding: 0 2px;
+  gap: 0;
+}
+
+body.side .tabbar {
+  height: auto;
+  flex-direction: column;
+  align-items: stretch;
+  overflow-x: hidden;
+  overflow-y: auto;
+  white-space: normal;
+  padding: 8px 4px;
+  gap: 4px;
+  border-bottom: none;
+  border-right: 1px solid var(--border);
+}
+
+body.side .tab {
+  max-width: none;
+  height: 32px;
+}
+
+/* Compact mode: favicon only. The close button appears on hover so tabs
+   can still be closed. */
+body.compact .tab-title {
+  display: none;
+}
+
+body.compact .tab {
+  position: relative;
+  box-sizing: border-box;
+  max-width: 36px;
+  justify-content: center;
+  padding: 0 4px;
+}
+
+/* Close button overlays the favicon's corner on hover: the icon stays
+   centered and the tab width never changes, so compact icons stay aligned
+   with their favicons. Offset half outside the corner so the tab body stays
+   clickable for activation. */
+body.compact .tab-close {
+  display: none;
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 12px;
+  height: 12px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 0.65em;
+  line-height: 12px;
+  text-align: center;
+  background: var(--surface);
+  color: var(--muted);
+}
+
+body.compact .tab:hover .tab-close {
+  display: block;
+}
+
+/* Must match URL_BAR_HEIGHT in src-tauri/src/lib.rs */
+.urlbar {
+  grid-area: urlbar;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px;
+  box-sizing: border-box;
+  background-color: var(--surface);
+  border-bottom: 1px solid var(--border);
+  user-select: none;
+}
+
+.urlbar button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.btn-icon {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+}
+
+#url-input {
+  flex: 1;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid var(--input-border);
+  padding: 0 12px;
+  font-size: 1em;
+  font-family: inherit;
+  outline: none;
+  background-color: var(--bg);
+  color: var(--text);
+  user-select: text;
+}
+
+#url-input:focus {
+  border-color: var(--input-focus);
+}
+
+#go-btn {
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  padding: 0 8px;
+  font-size: 1em;
+  font-weight: 500;
+  font-family: inherit;
+  cursor: pointer;
+  background-color: var(--accent);
+  color: var(--on-accent);
+}
+
+#go-btn:hover {
+  background-color: var(--accent-hover);
+}
+
+#hint {
+  grid-area: hint;
+  padding: 16px;
+  text-align: center;
+  color: var(--muted);
+}
+
+#ext-btn {
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid var(--btn-border);
+  padding: 0 8px;
+  font-size: 0.9em;
+  font-family: inherit;
+  cursor: pointer;
+  background-color: var(--btn-bg);
+  color: var(--btn-text);
+  flex: 0 0 auto;
+}
+
+#ext-btn:hover {
+  background-color: var(--btn-hover);
+}
+
+#side-btn,
+#compact-btn,
+#settings-btn,
+#bookmark-btn,
+#marks-btn {
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid var(--btn-border);
+  padding: 0 8px;
+  font-size: 0.9em;
+  font-family: inherit;
+  cursor: pointer;
+  background-color: var(--btn-bg);
+  color: var(--btn-text);
+  flex: 0 0 auto;
+}
+
+#side-btn:hover,
+#compact-btn:hover,
+#settings-btn:hover,
+#bookmark-btn:hover,
+#marks-btn:hover {
+  background-color: var(--btn-hover);
+}
+
+#side-btn.active,
+#compact-btn.active {
+  background-color: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+
+button:focus-visible {
+  outline: 2px solid var(--input-focus);
+  outline-offset: 2px;
+}
+
+/* Extension manager window */
+.ext-page {
+  padding: 16px;
+  box-sizing: border-box;
+}
+
+.ext-page-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 12px;
+}
+
+.ext-sub {
+  font-size: 0.8em;
+  color: var(--muted);
+}
+
+.ext-install {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.ext-install input {
+  flex: 1;
+  height: 34px;
+  border: 1px solid var(--input-border);
+  border-radius: 8px;
+  padding: 0 10px;
+  font-size: 0.9em;
+  font-family: inherit;
+  outline: none;
+  background-color: var(--bg);
+  color: var(--text);
+}
+
+.ext-install input:focus {
+  border-color: var(--input-focus);
+}
+
+.ext-install button {
+  height: 34px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  padding: 0 16px;
+  font-size: 0.9em;
+  font-family: inherit;
+  cursor: pointer;
+  background-color: var(--accent);
+  color: var(--on-accent);
+}
+
+.ext-install button:hover {
+  background-color: var(--accent-hover);
+}
+
+.ext-install button,
+.ext-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ext-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+}
+
+.ext-info {
+  min-width: 0;
+}
+
+.ext-name {
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ext-version {
+  font-size: 0.8em;
+  color: var(--muted);
+}
+
+.ext-actions {
+  display: flex;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+.ext-actions button {
+  height: 30px;
+  border: 1px solid var(--btn-border);
+  border-radius: 8px;
+  background-color: var(--btn-bg);
+  color: var(--btn-text);
+  cursor: pointer;
+  padding: 0 12px;
+  font-size: 0.85em;
+  font-family: inherit;
+}
+
+.ext-actions button:hover {
+  background-color: var(--btn-hover);
+}
+
+.ext-status {
+  margin-top: 10px;
+  font-size: 0.85em;
+  color: var(--muted);
+  min-height: 1.2em;
+}
+
+.ext-empty {
+  color: var(--muted);
+  padding: 8px 0;
+}
+
+/* Settings modal. Lives in the main window's DOM; the backend hides the tab
+   webviews (child HWNDs) while it is open so the modal is visible. */
+#settings-modal,
+#bookmarks-modal {
+  position: fixed;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.45);
+  z-index: 100;
+}
+
+#settings-modal.open,
+#bookmarks-modal.open {
+  display: flex;
+}
+
+.modal-card {
+  width: 380px;
+  max-width: 90vw;
+  max-height: 80vh;
+  overflow-y: auto;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.3);
+  box-sizing: border-box;
+}
+
+.modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.modal-head h2 {
+  font-size: 1em;
+  margin: 0;
+}
+
+.modal-close {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-size: 1.2em;
+  line-height: 1;
+  padding: 2px 6px;
+  color: var(--muted);
+}
+
+.modal-close:hover {
+  color: var(--text);
+}
+
+.setting-row {
+  padding: 8px 0;
+}
+
+.setting-row > label {
+  display: block;
+  font-size: 0.85em;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+
+.theme-options {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.theme-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border: 1px solid var(--btn-border);
+  border-radius: 8px;
+  background: var(--btn-bg);
+  color: var(--btn-text);
+  font-size: 0.85em;
+  font-family: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+
+.theme-option:hover {
+  background: var(--btn-hover);
+}
+
+.theme-option.selected {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.theme-swatch {
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  flex: 0 0 auto;
+}
+
+/* Bookmark manager list. */
+.bm-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 0;
+  border-top: 1px solid var(--border);
+}
+
+.bm-link {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  font-size: 0.85em;
+  font-family: inherit;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 4px 2px;
+}
+
+.bm-link:hover {
+  color: var(--accent);
+}
+
+.bm-del {
+  flex: 0 0 auto;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 1em;
+  line-height: 1;
+  padding: 2px 6px;
+}
+
+.bm-del:hover {
+  color: var(--error);
+}
+
+.bm-empty {
+  color: var(--muted);
+  font-size: 0.85em;
+  padding: 8px 0;
+}

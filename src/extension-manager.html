@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="stylesheet" href="styles.css" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Extensions</title>
+    <script type="module" src="/extension-manager.js" defer></script>
+  </head>
+  <body class="ext-page">
+    <div class="ext-page-head">
+      <strong>Extensions</strong>
+      <span class="ext-sub">Unpacked extensions load into every tab.</span>
+    </div>
+    <div class="ext-install">
+      <input id="ext-src" type="text" placeholder="Path to an unpacked extension folder (used by Install and Update)" />
+      <button id="ext-install" type="button" title="Install extension">
+        <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        <span class="btn-label">Install</span>
+      </button>
+    </div>
+    <div id="ext-list" class="ext-list"></div>
+    <div id="ext-status" class="ext-status"></div>
+  </body>
+</html>
