@@ -1,4 +1,5 @@
 // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
+use std::collections::HashSet;
 use std::sync::{Mutex, MutexGuard};
 use tauri::{
     webview::{PageLoadEvent, WebviewBuilder}, AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, Url,
@@ -80,6 +81,9 @@ struct TabState {
     scale: f64,
     /// Saved bookmarks, persisted to disk.
     bookmarks: Vec<Bookmark>,
+    /// Tabs whose audio-playing event has already been subscribed, so we only
+    /// register the WebView2 handler once per tab (not on every navigation).
+    audio_watched: HashSet<String>,
 }
 
 /// Lock the tab state. `.inner()` yields the long-lived managed-state borrow so
@@ -233,6 +237,57 @@ fn resume_webview(app: &AppHandle, label: &str) {
 #[cfg(not(windows))]
 fn resume_webview(_app: &AppHandle, _label: &str) {}
 
+/// Subscribe to a tab's audio-playing changes and forward them to the frontend
+/// so the tab strip can show a sound icon while the page makes noise. The event
+/// carries no state, so the handler re-queries IsDocumentPlayingAudio. Windows
+/// only; a no-op elsewhere.
+#[cfg(windows)]
+fn watch_audio(app: &AppHandle, label: &str) {
+    use webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2_8;
+    use webview2_com::IsDocumentPlayingAudioChangedEventHandler;
+    use windows_core::Interface;
+
+    if let Some(wv) = app.get_webview(label) {
+        // Own the handles so the closures below are 'static (with_webview and
+        // the COM handler both outlive this function).
+        let h = app.clone();
+        let label = label.to_string();
+        let _ = wv.with_webview(move |pw| {
+            let controller = pw.controller();
+            if let Ok(webview) = unsafe { controller.CoreWebView2() } {
+                if let Ok(wv8) = webview.cast::<ICoreWebView2_8>() {
+                    let handler = IsDocumentPlayingAudioChangedEventHandler::create(Box::new(
+                        move |sender, _| -> windows_core::Result<()> {
+                            let mut playing: i32 = 0;
+                            if let Some(wv) = sender {
+                                if let Ok(wv8) = wv.cast::<ICoreWebView2_8>() {
+                                    // BOOL is pub(crate) in windows-core, so transmute via i32.
+                                    let _ = unsafe {
+                                        wv8.IsDocumentPlayingAudio(std::mem::transmute(&mut playing))
+                                    };
+                                }
+                            }
+                            let _ = h.emit_to(
+                                "main",
+                                "tab-audio-changed",
+                                serde_json::json!({ "label": label, "playing": playing != 0 }),
+                            );
+                            Ok(())
+                        },
+                    ));
+                    // The token is an out-param; we never remove the handler, so
+                    // we just hand it a scratch i64 and ignore the value.
+                    let mut token: i64 = 0;
+                    let _ = unsafe { wv8.add_IsDocumentPlayingAudioChanged(&handler, &mut token) };
+                }
+            }
+        });
+    }
+}
+
+#[cfg(not(windows))]
+fn watch_audio(_app: &AppHandle, _label: &str) {}
+
 /// Show `active` and hide every other tab webview.
 fn show_only(app: &AppHandle, active: &str) {
     let labels: Vec<String> = {
@@ -342,11 +397,16 @@ fn create_tab(app: &AppHandle, label: &str, url: Url) -> Result<(), String> {
                     }
                     let label = webview.label().to_string();
                     let url = payload.url().to_string();
-                    {
+                    let first_load = {
                         let mut st = tabs_lock(&h);
                         if let Some(tab) = st.tabs.iter_mut().find(|t| t.label == label) {
                             tab.url = url;
                         }
+                        st.audio_watched.insert(label.clone())
+                    };
+                    // Subscribe to audio changes once, on the tab's first load.
+                    if first_load {
+                        watch_audio(&h, &label);
                     }
                     emit_tabs(&h);
                 }

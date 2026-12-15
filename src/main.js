@@ -27,6 +27,9 @@ function faviconUrl(tab) {
 let prevLabels = new Set();
 let lastTabs = [];
 let lastActiveUrl = null;
+// Labels of tabs whose page is currently playing audio, kept across re-renders
+// so the sound icon survives a tab rebuild. Updated by tab-audio-changed.
+let playingLabels = new Set();
 
 // Racing signature: five grid lights, built once and kept across re-renders so
 // the start-light animation isn't reset. Hidden outside the racing theme via CSS.
@@ -52,6 +55,10 @@ function syncUrlInput(tabs) {
 
 function renderTabs(tabs) {
   lastTabs = tabs;
+  // Forget the audio state of tabs that no longer exist (closed).
+  for (const l of Array.from(playingLabels)) {
+    if (!tabs.some((t) => t.label === l)) playingLabels.delete(l);
+  }
   // A label that is new and active means a tab was just created; the new
   // webview grabs focus when shown, so focus the URL bar here (after the
   // backend reports it) rather than on click (too early).
@@ -64,6 +71,8 @@ function renderTabs(tabs) {
   for (const tab of tabs) {
     const el = document.createElement("div");
     el.className = "tab" + (tab.active ? " active" : "");
+    el.dataset.label = tab.label;
+    if (playingLabels.has(tab.label)) el.classList.add("playing");
     const icon = document.createElement("img");
     icon.className = "tab-favicon";
     icon.src = faviconUrl(tab);
@@ -75,6 +84,13 @@ function renderTabs(tabs) {
       icon.src = DEFAULT_FAVICON;
     };
     el.appendChild(icon);
+    // Sound indicator, shown only while the page is playing audio (CSS).
+    const sound = document.createElement("span");
+    sound.className = "tab-sound";
+    sound.title = "Playing audio";
+    sound.innerHTML =
+      '<svg viewBox="0 0 24 24" fill="currentColor" width="14" height="14" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>';
+    el.appendChild(sound);
     const title = document.createElement("span");
     title.className = "tab-title";
     title.textContent = tab.title || tab.url || "New tab";
@@ -108,6 +124,15 @@ function renderTabs(tabs) {
 }
 
 listen("tabs-changed", (e) => renderTabs(e.payload));
+
+// The backend reports audio-playing changes per tab; toggle the sound icon.
+listen("tab-audio-changed", (e) => {
+  const { label, playing } = e.payload;
+  if (playing) playingLabels.add(label);
+  else playingLabels.delete(label);
+  const el = tabbar.querySelector(`.tab[data-label="${label}"]`);
+  if (el) el.classList.toggle("playing", playing);
+});
 
 // Ctrl+Tab cycles forward, Ctrl+Shift+Tab cycles backward (wrapping).
 // Ctrl+1..9 focuses tab by index, Ctrl+0 focuses the 10th tab.
