@@ -506,6 +506,27 @@ fn activate_tab(app: AppHandle, label: String) -> Result<(), String> {
     Ok(())
 }
 
+/// Reorder the tab strip to match `labels` (drag-and-drop in the frontend).
+/// Tabs the caller didn't mention keep their relative order at the end, so a
+/// partial or stale list can never lose tabs. The new order is persisted by
+/// emit_tabs -> save_state, and restored in order on the next launch.
+#[tauri::command]
+fn reorder_tabs(app: AppHandle, labels: Vec<String>) -> Result<(), String> {
+    {
+        let mut st = tabs_lock(&app);
+        let mut ordered: Vec<Tab> = Vec::with_capacity(st.tabs.len());
+        for label in &labels {
+            if let Some(pos) = st.tabs.iter().position(|t| &t.label == label) {
+                ordered.push(st.tabs.remove(pos));
+            }
+        }
+        ordered.extend(st.tabs.drain(..));
+        st.tabs = ordered;
+    }
+    emit_tabs(&app);
+    Ok(())
+}
+
 #[tauri::command]
 fn navigate(app: AppHandle, url: String) -> Result<(), String> {
     let handle = app.clone();
@@ -918,6 +939,7 @@ pub fn run() {
             open_tab,
             close_tab,
             activate_tab,
+            reorder_tabs,
             list_tabs,
             list_bookmarks,
             add_bookmark,

@@ -135,6 +135,11 @@ body[data-theme="racing"] .tab.active {
   background-color: var(--surface);
 }
 
+/* The tab being dragged in a reorder drag. */
+.tab.dragging {
+  opacity: 0.5;
+}
+
 .tab-title {
   font-size: 0.8em;
   overflow: hidden;

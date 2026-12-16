@@ -105,6 +105,34 @@ function renderTabs(tabs) {
     el.appendChild(close);
     el.addEventListener("click", () => invoke("activate_tab", { label: tab.label }));
     el.addEventListener("mousedown", (e) => { if (e.button === 1) { e.preventDefault(); invoke("close_tab", { label: tab.label }); } });
+    // Drag-and-drop reordering: drag a tab onto another to move it. Dropping on
+    // the first half of the target inserts before it, the second half after, so
+    // a tab can reach either end of the strip. The favicon is natively
+    // draggable, so disable it to keep the tab div as the drag source.
+    icon.draggable = false;
+    el.draggable = true;
+    el.addEventListener("dragstart", (e) => {
+      e.dataTransfer.setData("text/plain", tab.label);
+      e.dataTransfer.effectAllowed = "move";
+      el.classList.add("dragging");
+    });
+    el.addEventListener("dragend", () => el.classList.remove("dragging"));
+    el.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = "move";
+    });
+    el.addEventListener("drop", (e) => {
+      e.preventDefault();
+      const from = e.dataTransfer.getData("text/plain");
+      if (!from || from === tab.label) return;
+      const rect = el.getBoundingClientRect();
+      const after = side
+        ? e.clientY > rect.top + rect.height / 2
+        : e.clientX > rect.left + rect.width / 2;
+      const labels = lastTabs.map((t) => t.label).filter((l) => l !== from);
+      labels.splice(labels.indexOf(tab.label) + (after ? 1 : 0), 0, from);
+      invoke("reorder_tabs", { labels });
+    });
     tabbar.appendChild(el);
   }
   const add = document.createElement("button");
